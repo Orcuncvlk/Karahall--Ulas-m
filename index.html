@@ -168,11 +168,13 @@
       }
     }
   </style>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='85'>🚐</text></svg>">
 </head>
 <body>
   <div class="container">
     <h1>Uşak - Karahallı Minibüs Saatleri</h1>
-    <p id="clockText">Saat yükleniyor...</p>
+    <p id="clockText" style="margin: 0 0 2px 0;">Saat yükleniyor...</p>
+    <p id="dateText" style="margin: 0 0 3px 0; font-size: 0.9rem; color: #475569;"></p>
 
     <div class="controls-box">
       <div class="button-row">
@@ -205,6 +207,41 @@
         <span>• Denizli Dönüş: <strong>17:00</strong></span>
       </div>
     </div>
+    <div class="controls-box" style="font-size: 0.9rem; color: #334155;">
+        <strong>Ücret Tarifesi:</strong>
+        <div style="margin-top: 6px; display: flex; flex-wrap: wrap; gap: 16px;">
+          <span>• Tam: <strong>240 TL</strong></span>
+          <span>• Öğrenci: <strong>220 TL</strong></span>
+        </div>
+      </div>
+    <div class="controls-box" style="font-size: 0.9rem; color: #334155;">
+      <strong>Kalkış Noktaları:</strong>
+      <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 10px;">
+        <a href="https://www.google.com/maps/search/?api=1&query=U%C5%9Fak+Otogar" target="_blank" rel="noopener"
+           style="color: #172554; font-weight: 600; text-decoration: none; background: #fffbeb; border: 1px solid #d97706; padding: 6px 10px; border-radius: 8px;">
+          📍 Uşak Otogarı
+        </a>
+        <a href="https://www.google.com/maps/search/?api=1&query=Karahall%C4%B1+Otogar+U%C5%9Fak" target="_blank" rel="noopener"
+           style="color: #172554; font-weight: 600; text-decoration: none; background: #fffbeb; border: 1px solid #d97706; padding: 6px 10px; border-radius: 8px;">
+          📍 Karahallı Otogarı
+        </a>
+      </div>
+    </div>
+    <div style="margin-top: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <button type="button" id="shareSiteBtn"
+          style="padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; font-weight: 600; cursor: pointer;">
+          🔗 Linki Kopyala / Paylaş
+        </button>
+        <a id="whatsappShareBtn"
+          href="https://wa.me/?text=U%C5%9Fak%20-%20Karahall%C4%B1%20Minib%C3%BCs%20Saatleri%3A%20https%3A%2F%2Forcuncvlk.github.io%2FKarahall--Ulas-m%2F"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="padding: 6px 12px; border-radius: 8px; border: 1px solid #16a34a; background: #dcfce7; color: #14532d; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+          WhatsApp'ta Paylaş
+        </a>
+        <span id="shareFeedback" style="font-size: 0.85rem; color: #15803d; font-weight: 600;"></span>
+      </div>
+    </div>
     <p style="font-size: 0.8rem; color: #64748b; text-align: center; margin-top: 8px;">
       * Sefer saatleri resmi duyurulara göre değişiklik gösterebilir.
     </p>
@@ -229,6 +266,9 @@
     const nextTimeEl = document.getElementById("nextTime");
     const nextInfoEl = document.getElementById("nextInfo");
     const timesGrid = document.getElementById("timesGrid");
+    const dateText = document.getElementById("dateText");
+    const shareSiteBtn = document.getElementById("shareSiteBtn");
+    const shareFeedback = document.getElementById("shareFeedback");
 
     const dirUsakBtn = document.getElementById("dirUsakKarahalli");
     const dirKarahalliBtn = document.getElementById("dirKarahalliUsak");
@@ -249,8 +289,20 @@
         minute: "2-digit"
       });
       clockText.textContent = `Şu anki saat: ${formattedTime}`;
+      const formattedDate = now.toLocaleDateString("tr-TR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  weekday: "long"
+});
+if (dateText) {
+  dateText.textContent = formattedDate;
+}
 
       const times = schedule[selectedDirection][selectedDay];
+      const dayOfWeek = now.getDay();
+      const actualDayType = (dayOfWeek === 0 || dayOfWeek === 6) ? "weekend" : "weekday";
+      const isTodaySchedule = (selectedDay === actualDayType);
       timesGrid.innerHTML = "";
 
       let nextSlot = null;
@@ -263,31 +315,47 @@
         const isLastBus =
           (selectedDirection === "usakKarahalli" || selectedDirection === "karahalliUsak") &&
           index === times.length - 1;
-        slotDiv.innerHTML = isLastBus
-          ? `${slot}<div style="font-size: 0.7rem; font-weight: 600; margin-top: 2px;">Son Araç</div>`
-          : slot;
 
-        if (slotMinutes < nowMinutes) {
-          slotDiv.classList.add("past");
-        } else {
-          slotDiv.classList.add("upcoming");
-          if (nextSlot === null) {
-            nextSlot = slot;
-          }
+        let isNextSlot = false;
+if (isTodaySchedule) {
+  if (slotMinutes < nowMinutes) {
+    slotDiv.classList.add("past");
+  } else {
+    slotDiv.classList.add("upcoming");
+    if (nextSlot === null) {
+      nextSlot = slot;
+      isNextSlot = true;
+    }
+  }
+} else {
+  slotDiv.classList.add("upcoming");
+}
+
+        let subLabel = "";
+        if (isNextSlot && isLastBus) {
+          subLabel = `<div style="font-size: 0.7rem; font-weight: 600; margin-top: 2px;">Sıradaki • Son Araç</div>`;
+        } else if (isNextSlot) {
+          subLabel = `<div style="font-size: 0.7rem; font-weight: 600; margin-top: 2px;">Sıradaki</div>`;
+        } else if (isLastBus) {
+          subLabel = `<div style="font-size: 0.7rem; font-weight: 600; margin-top: 2px;">Son Araç</div>`;
         }
 
+        slotDiv.innerHTML = subLabel ? `${slot}${subLabel}` : slot;
         timesGrid.appendChild(slotDiv);
       });
 
-      if (nextSlot) {
-        const diffMinutes = timeToMinutes(nextSlot) - nowMinutes;
-        nextTimeEl.textContent = nextSlot;
-        nextInfoEl.textContent =
-          diffMinutes === 0 ? "Şimdi kalkıyor" : `${diffMinutes} dakika sonra kalkıyor`;
-      } else {
-        nextTimeEl.textContent = "Bitti";
-        nextInfoEl.textContent = "Bugün başka sefer görünmüyor";
-      }
+      if (!isTodaySchedule) {
+  nextTimeEl.textContent = selectedDay === "weekend" ? "Hafta Sonu" : "Hafta İçi";
+  nextInfoEl.textContent = "Seçili tarife önizlemesi gösteriliyor.";
+} else if (nextSlot) {
+  const diffMinutes = timeToMinutes(nextSlot) - nowMinutes;
+  nextTimeEl.textContent = nextSlot;
+  nextInfoEl.textContent =
+    diffMinutes === 0 ? "Şimdi kalkıyor" : `${diffMinutes} dakika sonra kalkıyor`;
+} else {
+  nextTimeEl.textContent = "Bitti";
+  nextInfoEl.textContent = "Bugün başka sefer görünmüyor";
+}
     }
 
     dirUsakBtn.addEventListener("click", () => {
@@ -325,6 +393,41 @@ const todayDay = new Date().getDay();
     }
     updatePage();
     setInterval(updatePage, 30000);
+    if (shareSiteBtn) {
+  const defaultBtnText = shareSiteBtn.textContent;
+  let resetBtnTimer = null;
+
+  shareSiteBtn.addEventListener("click", async () => {
+    const shareUrl = "https://orcuncvlk.github.io/Karahall--Ulas-m/";
+    const shareTitle = "Uşak - Karahallı Minibüs Saatleri";
+
+    clearTimeout(resetBtnTimer);
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: shareTitle,
+          text: "Uşak - Karahallı minibüs saatleri:",
+          url: shareUrl
+        });
+        shareSiteBtn.textContent = "✓ Paylaşıldı";
+        if (shareFeedback) shareFeedback.textContent = "Paylaşıldı!";
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(shareUrl);
+        shareSiteBtn.textContent = "✓ Kopyalandı";
+        if (shareFeedback) shareFeedback.textContent = "Link panoya kopyalandı!";
+      }
+    } catch (err) {
+      shareSiteBtn.textContent = "İptal edildi";
+      if (shareFeedback) shareFeedback.textContent = "Paylaşım iptal edildi";
+    }
+
+    resetBtnTimer = setTimeout(() => {
+      shareSiteBtn.textContent = defaultBtnText;
+      if (shareFeedback) shareFeedback.textContent = "";
+    }, 2000);
+  });
+}
   </script>
 </body>
 </html>
