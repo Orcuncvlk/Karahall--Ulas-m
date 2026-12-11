@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uşak - Karahallı Minibüs Saatleri</title>
+    <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: #eef2f7;
+      color: #0f172a;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+      color: #172554;
+    }
+
+    #clockText {
+      color: #475569;
+      font-size: 0.95rem;
+      margin-bottom: 18px;
+    }
+
+    .controls-box,
+    .list-box {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 3px 10px rgba(23, 37, 84, 0.06);
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .button-row:last-child {
+      margin-bottom: 0;
+    }
+
+    button {
+      border: 1px solid #94a3b8;
+      background-color: #ffffff;
+      color: #172554;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: #1e3a8a;
+      background-color: #eff6ff;
+    }
+
+    button.active {
+      background-color: #1e3a8a;
+      color: #fbbf24;
+      border-color: #1e3a8a;
+    }
+
+    .next-box {
+      background: linear-gradient(135deg, #172554 0%, #1e3a8a 100%);
+      border: 1px solid #f59e0b;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(23, 37, 84, 0.14);
+    }
+
+    .next-box strong {
+      color: #fcd34d;
+    }
+
+    #nextTime {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #fbbf24;
+    }
+
+    #timesGrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 10px;
+    }
+
+    .slot {
+      text-align: center;
+      padding: 10px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-weight: 700;
+      background-color: #f8fafc;
+      color: #172554;
+    }
+
+    .slot.past {
+      opacity: 0.45;
+      background-color: #f1f5f9;
+      color: #64748b;
+    }
+
+    .slot.upcoming {
+      border: 2px solid #d97706;
+      background-color: #fffbeb;
+      color: #172554;
+    }
+    @media (max-width: 520px) {
+      body {
+        padding: 16px 12px;
+      }
+
+      h1 {
+        font-size: 1.25rem;
+      }
+
+      .button-row button {
+        flex: 1 1 calc(50% - 4px);
+        text-align: center;
+        padding: 11px 10px;
+        font-size: 0.88rem;
+      }
+
+      .next-box {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        padding: 14px;
+      }
+
+      #nextTime {
+        font-size: 1.4rem;
+      }
+
+      #timesGrid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .slot {
+        padding: 12px 6px;
+        font-size: 0.95rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Uşak - Karahallı Minibüs Saatleri</h1>
+    <p id="clockText">Saat yükleniyor...</p>
+
+    <div class="controls-box">
+      <div class="button-row">
+        <button id="dirUsakKarahalli" class="active">Uşak → Karahallı</button>
+        <button id="dirKarahalliUsak">Karahallı → Uşak</button>
+      </div>
+
+      <div class="button-row">
+        <button id="dayWeekday" class="active">Hafta İçi</button>
+        <button id="dayWeekend">Hafta Sonu</button>
+      </div>
+    </div>
+
+    <div class="next-box">
+      <div>
+        <strong>Sıradaki Sefer:</strong>
+        <span id="nextInfo">Hesaplanıyor...</span>
+      </div>
+      <span id="nextTime">--:--</span>
+    </div>
+
+    <div class="list-box">
+      <div id="timesGrid"></div>
+    </div>
+
+    <div class="controls-box" style="font-size: 0.9rem; color: #334155;">
+      <strong>Ek Sefer Bilgisi (Hafta İçi & Hafta Sonu):</strong>
+      <div style="margin-top: 6px; display: flex; flex-wrap: wrap; gap: 16px;">
+        <span>• Karahallı Çıkış: <strong>08:15</strong></span>
+        <span>• Denizli Dönüş: <strong>17:00</strong></span>
+      </div>
+    </div>
+    <p style="font-size: 0.8rem; color: #64748b; text-align: center; margin-top: 8px;">
+      * Sefer saatleri resmi duyurulara göre değişiklik gösterebilir.
+    </p>
+  </div>
+
+  <script>
+    const schedule = {
+      usakKarahalli: {
+        weekday: ["08:15", "10:00", "12:00", "14:00", "15:00", "16:00", "17:00", "18:00", "20:00"],
+        weekend: ["08:15", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00"]
+      },
+      karahalliUsak: {
+        weekday: ["07:00", "08:00", "09:00", "10:00", "12:00", "14:00", "15:00", "16:00", "18:00"],
+        weekend: ["07:00", "08:00", "10:00", "12:00", "14:00", "16:00", "18:00"]
+      }
+    };
+
+    let selectedDirection = "usakKarahalli";
+    let selectedDay = "weekday";
+
+    const clockText = document.getElementById("clockText");
+    const nextTimeEl = document.getElementById("nextTime");
+    const nextInfoEl = document.getElementById("nextInfo");
+    const timesGrid = document.getElementById("timesGrid");
+
+    const dirUsakBtn = document.getElementById("dirUsakKarahalli");
+    const dirKarahalliBtn = document.getElementById("dirKarahalliUsak");
+    const dayWeekdayBtn = document.getElementById("dayWeekday");
+    const dayWeekendBtn = document.getElementById("dayWeekend");
+
+    function timeToMinutes(timeStr) {
+      const [hours, minutes] = timeStr.split(":").map(Number);
+      return hours * 60 + minutes;
+    }
+
+    function updatePage() {
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+      const formattedTime = now.toLocaleTimeString("tr-TR", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      clockText.textContent = `Şu anki saat: ${formattedTime}`;
+
+      const times = schedule[selectedDirection][selectedDay];
+      timesGrid.innerHTML = "";
+
+      let nextSlot = null;
+
+      times.forEach((slot, index) => {
+        const slotMinutes = timeToMinutes(slot);
+        const slotDiv = document.createElement("div");
+        slotDiv.className = "slot";
+
+        const isLastBus =
+          (selectedDirection === "usakKarahalli" || selectedDirection === "karahalliUsak") &&
+          index === times.length - 1;
+        slotDiv.innerHTML = isLastBus
+          ? `${slot}<div style="font-size: 0.7rem; font-weight: 600; margin-top: 2px;">Son Araç</div>`
+          : slot;
+
+        if (slotMinutes < nowMinutes) {
+          slotDiv.classList.add("past");
+        } else {
+          slotDiv.classList.add("upcoming");
+          if (nextSlot === null) {
+            nextSlot = slot;
+          }
+        }
+
+        timesGrid.appendChild(slotDiv);
+      });
+
+      if (nextSlot) {
+        const diffMinutes = timeToMinutes(nextSlot) - nowMinutes;
+        nextTimeEl.textContent = nextSlot;
+        nextInfoEl.textContent =
+          diffMinutes === 0 ? "Şimdi kalkıyor" : `${diffMinutes} dakika sonra kalkıyor`;
+      } else {
+        nextTimeEl.textContent = "Bitti";
+        nextInfoEl.textContent = "Bugün başka sefer görünmüyor";
+      }
+    }
+
+    dirUsakBtn.addEventListener("click", () => {
+      selectedDirection = "usakKarahalli";
+      dirUsakBtn.classList.add("active");
+      dirKarahalliBtn.classList.remove("active");
+      updatePage();
+    });
+
+    dirKarahalliBtn.addEventListener("click", () => {
+      selectedDirection = "karahalliUsak";
+      dirKarahalliBtn.classList.add("active");
+      dirUsakBtn.classList.remove("active");
+      updatePage();
+    });
+
+    dayWeekdayBtn.addEventListener("click", () => {
+      selectedDay = "weekday";
+      dayWeekdayBtn.classList.add("active");
+      dayWeekendBtn.classList.remove("active");
+      updatePage();
+    });
+
+    dayWeekendBtn.addEventListener("click", () => {
+      selectedDay = "weekend";
+      dayWeekendBtn.classList.add("active");
+      dayWeekdayBtn.classList.remove("active");
+      updatePage();
+    });
+const todayDay = new Date().getDay();
+    if (todayDay === 0 || todayDay === 6) {
+      selectedDay = "weekend";
+      dayWeekendBtn.classList.add("active");
+      dayWeekdayBtn.classList.remove("active");
+    }
+    updatePage();
+    setInterval(updatePage, 30000);
+  </script>
+</body>
+</html>
